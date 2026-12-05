@@ -285,10 +285,11 @@ export class Game {
     this.time += dt;
     if (this.mode === 'play') this.elapsed += dt;
     if (this.scanCooldown > 0) this.scanCooldown -= dt;
-    if (this.scan.active) {
+    if (this.scan.active && !this.shot) {
       this.scan.radius += SCAN.ringSpeed * dt;
       if (this.scan.radius >= this.scan.maxRadius) this.scan.active = false;
     }
+    if (this.shot && this.banner) this.banner.born = this.time - 1;
     for (const p of this.particles) {
       p.x += p.vx * dt;
       p.y += p.vy * dt;

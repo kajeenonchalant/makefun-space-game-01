@@ -56,6 +56,27 @@ export function drawBackground(ctx, cam, sector, time) {
     ctx.fill();
   }
 
+  // Second nebula pass: additive glow so the clouds read as luminous gas,
+  // not just a tint on black.
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.5;
+  for (const n of sector.nebulae) {
+    const sx = n.x - cam.x * 0.85;
+    const sy = n.y - cam.y * 0.85;
+    if (sx < -n.radius || sx > VIEW_WIDTH + n.radius || sy < -n.radius || sy > VIEW_HEIGHT + n.radius) continue;
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, n.radius);
+    g.addColorStop(0, n.color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(sx, sy, n.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+
   // Parallax starfield: three depths, gentle twinkle.
   for (const s of sector.stars) {
     const sx = s.x - cam.x * s.layer;
@@ -66,6 +87,20 @@ export function drawBackground(ctx, cam, sector, time) {
     const tw = 0.55 + 0.45 * Math.sin(time * 1.7 + s.twinkle);
     ctx.fillStyle = `rgba(220, 235, 255, ${0.85 * tw})`;
     ctx.fillRect(wx, wy, s.size, s.size);
+    // The brightest stars get a small cross sparkle for depth.
+    if (s.size > 1.9) {
+      const arm = s.size * 2.6;
+      const cx = wx + s.size / 2;
+      const cy = wy + s.size / 2;
+      ctx.strokeStyle = `rgba(220, 235, 255, ${0.5 * tw})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - arm, cy);
+      ctx.lineTo(cx + arm, cy);
+      ctx.moveTo(cx, cy - arm);
+      ctx.lineTo(cx, cy + arm);
+      ctx.stroke();
+    }
   }
 }
 
@@ -83,6 +118,30 @@ function drawPlanet(ctx, b, cam, time) {
   ctx.beginPath();
   ctx.arc(sx, sy, b.radius, 0, Math.PI * 2);
   ctx.fill();
+
+  // Surface detail, clipped to the sphere: translucent latitude bands and a
+  // terminator darkening the side away from the light (upper-left).
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(sx, sy, b.radius, 0, Math.PI * 2);
+  ctx.clip();
+  const bands = [
+    { off: -0.55, h: 0.16, style: 'rgba(255,255,255,0.12)' },
+    { off: -0.18, h: 0.20, style: 'rgba(0,0,0,0.13)' },
+    { off: 0.22, h: 0.15, style: 'rgba(255,255,255,0.10)' },
+    { off: 0.55, h: 0.22, style: 'rgba(0,0,0,0.14)' },
+  ];
+  for (const band of bands) {
+    ctx.fillStyle = band.style;
+    ctx.fillRect(sx - b.radius, sy + band.off * b.radius, b.radius * 2, band.h * b.radius);
+  }
+  const term = ctx.createLinearGradient(sx - b.radius * 0.4, sy - b.radius * 0.4, sx + b.radius, sy + b.radius);
+  term.addColorStop(0, 'rgba(0,0,0,0)');
+  term.addColorStop(0.55, 'rgba(0,0,0,0)');
+  term.addColorStop(1, 'rgba(0,0,0,0.35)');
+  ctx.fillStyle = term;
+  ctx.fillRect(sx - b.radius, sy - b.radius, b.radius * 2, b.radius * 2);
+  ctx.restore();
 
   // Surface shading: a few darker blotches, seeded by position.
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -105,7 +164,7 @@ function drawPlanet(ctx, b, cam, time) {
   }
 
   // Atmosphere glow.
-  ctx.strokeStyle = 'rgba(160, 210, 255, 0.35)';
+  ctx.strokeStyle = 'rgba(160, 210, 255, 0.5)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(sx, sy, b.radius + 3, 0, Math.PI * 2);
@@ -503,13 +562,20 @@ export function drawBanner(ctx, banner, time) {
 }
 
 export function drawTitleScreen(ctx, game) {
-  ctx.fillStyle = 'rgba(3, 6, 15, 0.55)';
+  ctx.fillStyle = 'rgba(3, 6, 15, 0.38)';
   ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   text(ctx, GAME_TITLE, VIEW_WIDTH / 2, 190, 64, '#7fe7ff', 'center', FONT, '800');
   text(ctx, GAME_SUBTITLE, VIEW_WIDTH / 2, 226, 20, '#eaf6ff', 'center', FONT);
+  // Thin gold rule under the subtitle.
+  ctx.strokeStyle = 'rgba(255, 217, 77, 0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(VIEW_WIDTH / 2 - 190, 242);
+  ctx.lineTo(VIEW_WIDTH / 2 + 190, 242);
+  ctx.stroke();
   // Objective card.
   panel(ctx, VIEW_WIDTH / 2 - 360, 260, 720, 150, 0.85);
-  text(ctx, 'THE MISSION', VIEW_WIDTH / 2, 288, 14, '#ffd94d', 'center', MONO, '700');
+  text(ctx, '✦  THE MISSION  ✦', VIEW_WIDTH / 2, 288, 14, '#ffd94d', 'center', MONO, '700');
   SECTOR_LORE.forEach((line, i) => {
     text(ctx, line, VIEW_WIDTH / 2, 316 + i * 24, 14.5, '#eaf6ff', 'center', FONT);
   });

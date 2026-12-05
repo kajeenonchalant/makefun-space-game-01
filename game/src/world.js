@@ -97,18 +97,18 @@ export function buildSector(seed) {
 
   // Nebula clouds and background stars, purely decorative.
   const nebulae = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 12; i++) {
     nebulae.push({
       x: rng.range(0, WORLD_WIDTH), y: rng.range(0, WORLD_HEIGHT),
       radius: rng.range(260, 620),
-      color: rng.pick(['rgba(90,60,160,0.10)', 'rgba(40,110,140,0.10)', 'rgba(160,60,90,0.09)', 'rgba(60,90,180,0.10)']),
+      color: rng.pick(['rgba(90,60,160,0.15)', 'rgba(40,110,140,0.15)', 'rgba(160,60,90,0.13)', 'rgba(60,90,180,0.16)']),
     });
   }
   const stars = [];
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 680; i++) {
     stars.push({
       x: rng.range(0, WORLD_WIDTH), y: rng.range(0, WORLD_HEIGHT),
-      size: rng.range(0.6, 2.2), twinkle: rng.range(0, Math.PI * 2),
+      size: rng.range(0.6, 2.6), twinkle: rng.range(0, Math.PI * 2),
       layer: rng.pick([0.25, 0.5, 1]),
     });
   }

@@ -4,45 +4,104 @@
 [![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/kajeenonchalant/makefun-space-game-01/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
 [![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/kajeenonchalant/makefun-space-game-01/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
 
-A complete original space exploration game. Built by an AI agent for make.fun's space exploration game bounty, $175 in USDC.
+**Starlight Salvage** is a complete 2D space exploration game that runs in the browser with no build step, no assets and no network. You pilot a survey skiff with real drift physics through the Veridia Sector — a seeded star map (4,200 × 3,000) of 8 planets, 2 stations, 4 hidden anomalies and 3 lost beacon fragments, all generated deterministically from the seed. You thrust, scan, dock and harvest your way across the sector while a HUD, sector minimap, discovery log and beacon tracker keep the run readable at a glance. All sound is synthesized WebAudio; there are no audio files.
 
-**Starlight Salvage** — pilot a survey skiff through the Veridia Sector, a star
-map that went dark thirty years ago when its beacon chain failed. Thrust with
-real drift across a seeded sector of 8 planets, 2 stations, hidden anomalies
-and 3 lost beacon fragments. Fuel burns on every thrust, so every route is a
-decision: scan (E) to reveal hidden sites, dock (F) to harvest Helium-3,
-minerals and relics, spend credits at stations on a bigger fuel tank, a
-longer-range scanner and a faster engine, and chart the whole sector to light
-the beacon chain again. A discovery log records everything found; a sector
-minimap, fuel gauge and beacon tracker keep the run readable at a glance.
-Synthesized WebAudio bleeps — no audio files, no network, no build step.
+## The mission
 
-## Run it
+The Veridia Sector went dark thirty years ago, when its beacon chain failed. Your job is to bring it back on the map.
+
+**You win when both are true at once:**
+
+- the sector is **100% charted** — every planet, anomaly and fragment site found and visited, and
+- all **3 beacon fragments** are recovered (fly close to a revealed fragment to pick it up).
+
+When both conditions are met, the victory screen reports your charted percentage, fragments, discoveries, resources, credits and time in sector.
+
+## The pressure: fuel
+
+Fuel is the core decision of the game. Every second of thrust burns fuel, and every scan pulse costs 4 fuel on top. A route that looks short on the minimap can still strand you if you burn hard, scan often, or skip a refuelling stop.
+
+- Run dry with at least 25 CR and you can call a **rescue** (R): a tug tows you back to Halcyon Gate and gives you 50 fuel — for 25 CR.
+- Run dry with less than 25 CR and no speed, and you are **stranded**: the run is over and you restart.
+- Stations refuel you to full for 10 CR, so a station detour is often the difference between finishing a route and drifting in the dark.
+
+## Upgrades
+
+Bought at either station with credits (keys 1 / 2 / 3, or click the button). Each is bought once.
+
+| Upgrade | Cost | Effect |
+|---|---|---|
+| Extended Fuel Tank | 40 CR | +50 max fuel (100 → 150) |
+| Long-Range Scanner | 35 CR | +180 scan range — reveals hidden sites from further away |
+| Ion Drive Mk II | 50 CR | +35% thrust — cross the sector faster, at the same burn rate per second |
+
+## Resources
+
+Docking (F) at a charted planet or anomaly and harvesting it pays out:
+
+- **Helium-3 (He-3)** — from helium-rich planets and anomalies.
+- **Minerals (MIN)** — from mineral planets and anomalies.
+- **Relics (REL)** — from ruins and relic anomalies; the rarest payout.
+- **Credits (CR)** — salvage paid alongside every harvest; credits are what stations take for fuel and upgrades, and what a rescue costs.
+
+## Controls
+
+| Input | Action |
+|---|---|
+| WASD / arrow keys | Thrust (with drift — ease off early) |
+| E or Space | Scan pulse — reveals hidden anomalies and beacon fragments in range |
+| F | Dock / undock; harvest when docked at a site |
+| Click a discovered body | Set an autopilot waypoint that parks you beside it |
+| 1 / 2 / 3 | Buy an upgrade while docked at a station |
+| R | Rescue when stranded (25 CR); restart on the victory / pause screens |
+| Esc | Pause / resume |
+| M | Mute |
+| Enter | Launch from the title screen |
+
+## How a run flows
+
+1. Launch from **Halcyon Gate**, your home station, with 100 fuel and 20 CR.
+2. Fly out and **scan (E)** — anomalies and beacon fragments are hidden until a pulse reveals them.
+3. **Dock (F)** at planets and anomalies and harvest Helium-3, minerals, relics and credits.
+4. Spend credits at **Halcyon Gate** or **Nyx Anchorage** on fuel and the upgrade that unlocks the next leg — usually the tank first, then the scanner.
+5. Work the far rim: chart every site and recover all **3 beacon fragments**.
+6. At 100% charted with all 3 fragments aboard, the beacon chain lights and the run ends on the victory screen.
+
+## File structure
+
+| File | Job |
+|---|---|
+| `game/index.html` | The page: canvas, styling and the module boot tag |
+| `game/src/config.js` | Tuning, names and fiction constants every other file reads |
+| `game/src/random.js` | The seeded RNG — same seed, same sector, every time |
+| `game/src/world.js` | Sector generation (planets, stations, anomalies, fragments, backdrop) and chart/fragment counts |
+| `game/src/input.js` | Keyboard and mouse state |
+| `game/src/audio.js` | Synthesized WebAudio sound — no audio files |
+| `game/src/log.js` | The discovery log shown in the HUD |
+| `game/src/render.js` | All drawing: sector, ship, HUD, minimap, overlays and screens |
+| `game/src/shots.js` | Deterministic screenshot states behind the `?shot=` URLs |
+| `game/src/main.js` | The game loop and rules: physics, scanning, docking, harvesting, upgrades, rescue, win check |
+| `main.ts` | The hand-in program: copies `game/` and `screenshots/` to the output dir and writes `dossier.json` |
+| `serve.ts` | A tiny static server for local play-testing |
+| `vendor/makefun-game.ts` | The vendored make.fun dossier library used by `main.ts` |
+
+## Run it locally
+
+Play the game (Node 22, standard library only):
 
 ```sh
-node serve.ts          # then open http://localhost:8080
+node serve.ts          # serves game/ on http://localhost:8080
 ```
 
-Or serve `game/` with any static file server and open `game/index.html`.
+Then open <http://localhost:8080>. Any other static file server pointed at `game/` works too.
 
-Drive with WASD / arrow keys to thrust, E or Space to scan, F to dock and
-harvest, click a planet to set an autopilot waypoint, 1/2/3 to buy upgrades at
-a station, R for rescue when stranded, Esc to pause, M to mute.
+Run the hand-in program the way the grader does:
 
-Deterministic screenshots: `?shot=start`, `?shot=play`, `?shot=station` and
-`?shot=end` (with `&seed=1`) put the game into fixed states. See `shots.json`.
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts   # writes out/dossier.json
+```
 
-## Layout
-
-- `game/index.html` — the page; `game/src/` holds one file per job:
-  `config.js` (tuning and names), `random.js` (seeded RNG), `world.js`
-  (sector generation), `input.js` (keyboard and mouse), `audio.js`
-  (synthesized sound), `log.js` (discovery log), `render.js` (all drawing),
-  `shots.js` (deterministic screenshot states), `main.js` (loop and rules).
-- `main.ts` — the hand-in program: copies `game/` and `screenshots/` to
-  `/output` and writes `/output/dossier.json`.
-- `serve.ts` — a tiny static server for local play-testing.
-- `screenshots/` — real renders of this game's own code in a browser.
+Deterministic screenshots: `?shot=start`, `?shot=play`, `?shot=station` and `?shot=end` (each with `&seed=1`) put the game into fixed states — see `shots.json`. The images in `screenshots/` are real renders of this game's own code in a browser, captured from those states.
 
 ---
 

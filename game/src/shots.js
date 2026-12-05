@@ -58,23 +58,61 @@ export function applyShot(game, shot) {
 
   if (shot === 'start') {
     game.mode = 'title';
-    parkBeside(game, home, 260);
+    // Ship hangs 300px directly above Halcyon Gate, so the station renders
+    // large at bottom-centre behind the title, clear of the mission card.
+    const ship = game.state.ship;
+    ship.x = home.x;
+    ship.y = home.y - 300;
+    ship.vx = 0;
+    ship.vy = 0;
+    ship.angle = Math.atan2(home.y - ship.y, home.x - ship.x);
+    ship.waypoint = null;
+    // The three nearest planets are already discovered, so the minimap and
+    // the backdrop read as a lived-in sector.
+    const nearest = [...planets]
+      .sort((a, b) => Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y))
+      .slice(0, 3);
+    for (const b of nearest) b.discovered = true;
     return;
   }
 
   if (shot === 'play') {
     game.mode = 'play';
     giveProgress(game);
-    // Park beside a rich, unharvested planet with the scan ring mid-burst.
-    const target = planets.find((b) => !b.harvested) || planets[0];
+    // Feature a single target: the unharvested planet with the most
+    // other bodies within 1250px (tie-break: larger resource amount).
+    const candidates = planets.filter((b) => !b.harvested);
+    const pool = candidates.length > 0 ? candidates : planets;
+    const amount = (b) => (b.resource ? b.resource.amount : 0);
+    let target = null;
+    let targetCount = -1;
+    for (const b of pool) {
+      const count = sector.bodies.filter((o) => o !== b
+        && Math.hypot(o.x - b.x, o.y - b.y) <= 1250).length;
+      if (count > targetCount
+        || (count === targetCount && target && amount(b) > amount(target))) {
+        target = b;
+        targetCount = count;
+      }
+    }
     target.discovered = true;
-    parkBeside(game, target, 210);
+    parkBeside(game, target, 175);
     game.state.ship.waypoint = { x: target.x, y: target.y };
+    // Scan ring frozen mid-burst (main.js does not advance it in shot mode).
     game.scan = {
       active: true, x: game.state.ship.x, y: game.state.ship.y,
-      radius: 260, maxRadius: 700,
+      radius: 250, maxRadius: 950,
     };
     game.scanCooldown = 0;
+    // If the nearest beacon fragment is near the target,
+    // reveal it so its gold marker can appear in frame.
+    const fragments = sector.bodies
+      .filter((b) => b.kind === 'fragment')
+      .sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y));
+    if (fragments.length > 0
+      && Math.hypot(fragments[0].x - target.x, fragments[0].y - target.y) <= 1100) {
+      fragments[0].discovered = true;
+    }
     game.showBanner(`${target.name.toUpperCase()} — SCAN COMPLETE`, 'Helium-3 34 · 24 CR salvage — press F to dock', '#7fe7ff');
     return;
   }
@@ -83,6 +121,11 @@ export function applyShot(game, shot) {
     game.mode = 'docked';
     giveProgress(game);
     game.state.credits = 96;
+    // A run in progress: the Extended Fuel Tank is already installed, so
+    // its button reads INSTALLED ✓ and the HUD fuel reads 150/150.
+    game.state.upgrades.tank = true;
+    game.state.fuelMax = 150;
+    game.state.fuel = 150;
     game.dockedBody = home;
     home.charted = true;
     parkBeside(game, home, 0);
@@ -94,6 +137,8 @@ export function applyShot(game, shot) {
   if (shot === 'end') {
     game.mode = 'victory';
     giveProgress(game);
+    // A real run time (12:34) on the victory screen, not 0:00.
+    game.elapsed = 754;
     // Complete everything: every site charted, every fragment recovered.
     for (const b of sector.bodies) {
       b.discovered = true;
