@@ -101,7 +101,7 @@ Run the hand-in program the way the grader does:
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts   # writes out/dossier.json
 ```
 
-Deterministic screenshots: `?shot=start`, `?shot=play`, `?shot=station` and `?shot=end` (each with `&seed=1`) put the game into fixed states — see `shots.json`. The images in `screenshots/` are real renders of this game's own code in a browser, captured from those states.
+Deterministic screenshots: `?shot=play` and `?shot=discovery` (seed 517), `?shot=station` and `?shot=end` (seed 1) put the game into fixed states — see `shots.json`. The play and discovery states search the sector itself for the densest framing: a flight at a ringed planet with a beacon fragment and an anomaly in frame, and the moment a fragment is recovered. The images in `screenshots/` are real renders of this game's own code in a browser, captured from those states.
 
 ---
 
